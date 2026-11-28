@@ -1,0 +1,30 @@
+# Minimal kanros eval workflow.
+#
+# Drop this at `.github/workflows/eval.yml` in your repo. It runs the
+# kanros suite defined in `kanros.yaml` on every push and PR, posting
+# inline annotations on failing cells.
+#
+# Prerequisites:
+#   * A `kanros.yaml` at the repo root (run `kanros init` locally to
+#     scaffold one).
+#   * An `OPENAI_API_KEY` repository secret (Settings → Secrets and
+#     variables → Actions → New repository secret).
+
+name: kanros eval
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: kanros/kanros-action@v1
+        with:
+          config: kanros.yaml
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

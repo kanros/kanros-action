@@ -1,0 +1,55 @@
+# Eval with sticky PR comment.
+#
+# Runs the kanros suite on every PR, then posts (or updates) a sticky
+# markdown comment summarising the results. The `marocchino/sticky-pull-request-comment`
+# action handles upsert semantics so each PR gets a single comment that
+# updates with each push, rather than a fresh comment every run.
+#
+# Drop this at `.github/workflows/eval-pr.yml` in your repo.
+
+name: eval (PR comment)
+
+on:
+  pull_request:
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write    # post the sticky comment
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: kanros
+        uses: kanros/kanros-action@v1
+        with:
+          config: kanros.yaml
+          format: markdown
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+      # Read the JSON summary so we can compute deltas vs. main if desired.
+      - name: Load summary
+        id: summary
+        run: |
+          cat "${{ steps.kanros.outputs.summary-json-path }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "pass=${{ steps.kanros.outputs.pass-count }}" >> "$GITHUB_OUTPUT"
+          echo "fail=${{ steps.kanros.outputs.fail-count }}" >> "$GITHUB_OUTPUT"
+
+      - name: Sticky PR comment
+        if: always()
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: kanros-eval
+          message: |
+            ## kanros eval results
+
+            | Metric    | Value |
+            | --------- | ----- |
+            | Passed    | ${{ steps.summary.outputs.pass }} |
+            | Failed    | ${{ steps.summary.outputs.fail }} |
+            | Run ID    | `${{ steps.kanros.outputs.run-id }}` |
+
+            <sub>Reproduce locally: `kanros run --config kanros.yaml`</sub>

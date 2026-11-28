@@ -1,0 +1,108 @@
+# yamllint disable rule:line-length
+#
+# kanros GitHub Action manifest.
+#
+# Runs a kanros eval suite as a single CI step. The action ships as a Docker
+# container so users do not need to install Rust, set up toolchains, or build
+# the kanros binary themselves; a version-pinned image is pulled from GHCR.
+#
+# Minimal usage:
+#
+#   - uses: kanros/kanros-action@v1
+#     with:
+#       config: kanros.yaml
+#     env:
+#       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+#
+# Versioning policy
+# -----------------
+# This action follows semantic versioning. The `v1` floating tag tracks the
+# latest backwards-compatible release on the `v1.x.y` line. Pin to `v1.0.0`
+# (or any other full version) for a fully reproducible build.
+#
+# A new major version is cut only when an input is removed, renamed, or
+# given a semantically incompatible default. Adding new inputs, outputs, or
+# upgrading the bundled kanros binary within the same eval-result contract
+# is a minor release.
+
+name: kanros
+description: Run kanros LLM evaluations in CI as a single step.
+author: kanros contributors
+
+branding:
+  icon: check-square
+  color: blue
+
+inputs:
+  config:
+    description: Path to the kanros configuration file (YAML, TOML, or JSON).
+    default: kanros.yaml
+    required: false
+  format:
+    description: |
+      Output format for the eval result. One of:
+      `json`, `jsonl`, `junit`, `sarif`, `markdown`, `github`.
+      The `github` format emits workflow-command annotations
+      (`::error` / `::warning`) inline in the run log.
+    default: github
+    required: false
+  fail-on-error:
+    description: |
+      If `true`, the workflow step exits non-zero when any cell fails an
+      assertion. Set to `false` for advisory runs where the workflow should
+      continue regardless of eval outcome.
+    default: 'true'
+    required: false
+  no-cache:
+    description: |
+      Disable kanros' response cache for this run. Equivalent to
+      `kanros run --no-cache`. Useful when you want every invocation to
+      hit the real provider (e.g. flake hunting, billing audits).
+    default: 'false'
+    required: false
+  max-cost:
+    description: |
+      Optional USD budget cap for the run, passed to `kanros run --max-cost`
+      (overrides `runner.max_cost_usd`). Once spend reaches the cap, kanros
+      stops sending requests and the run fails. Empty string disables the cap.
+    default: ''
+    required: false
+  # Any provider key can also be passed through `env:` on the step (e.g.
+  # MISTRAL_API_KEY, GROQ_API_KEY): Docker actions receive the step's env.
+  openai-api-key:
+    description: |
+      OpenAI API key. If unset, the action will fall back to the
+      `OPENAI_API_KEY` environment variable. Prefer setting this from a
+      repository secret rather than passing inline.
+    required: false
+  anthropic-api-key:
+    description: |
+      Anthropic API key. If unset, the action will fall back to the
+      `ANTHROPIC_API_KEY` environment variable. Prefer setting this from
+      a repository secret rather than passing inline.
+    required: false
+
+outputs:
+  pass-count:
+    description: Number of cells that passed all assertions.
+  fail-count:
+    description: Number of cells that failed at least one assertion.
+  error-count:
+    description: Number of cells whose provider call or an assertion errored.
+  run-id:
+    description: UUID of the recorded run, for later use with `kanros diff` or `kanros share`.
+  summary-json-path:
+    description: Absolute path to the JSON summary written under `$GITHUB_WORKSPACE`.
+
+runs:
+  using: docker
+  # Pinned to the kanros release this action version ships with. Published
+  # by .github/workflows/action-image.yml; the action-image-pin check in
+  # test-action.yml keeps it equal to the workspace version.
+  image: docker://ghcr.io/kanros/kanros:v0.1.0-rc.6
+  args:
+    - run
+    - --config
+    - ${{ inputs.config }}
+    - --format
+    - ${{ inputs.format }}
