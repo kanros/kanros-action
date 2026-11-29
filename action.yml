@@ -67,6 +67,18 @@ inputs:
       stops sending requests and the run fails. Empty string disables the cap.
     default: ''
     required: false
+  allow-exec:
+    description: |
+      Allow the config to run local code outside the sandbox (Node.js and
+      Python graders, `file://` grader modules, subprocess providers).
+      Equivalent to `kanros run --allow-exec`. That code runs with the
+      job's permissions and secrets, so leave this `false` for workflows
+      that run on pull requests from forks, where the config itself is
+      untrusted. Inline `javascript` assertions and WASM plugins are
+      sandboxed and need no opt-in. Note: the action image ships no Node.js
+      or Python, so graders that need them must run outside the action.
+    default: 'false'
+    required: false
   # Any provider key can also be passed through `env:` on the step (e.g.
   # MISTRAL_API_KEY, GROQ_API_KEY): Docker actions receive the step's env.
   openai-api-key:
@@ -99,7 +111,7 @@ runs:
   # Pinned to the kanros release this action version ships with. Published
   # by .github/workflows/action-image.yml; the action-image-pin check in
   # test-action.yml keeps it equal to the workspace version.
-  image: docker://ghcr.io/kanros/kanros:v0.1.0-rc.6
+  image: docker://ghcr.io/kanros/kanros:v0.1.0-rc.7
   args:
     - run
     - --config

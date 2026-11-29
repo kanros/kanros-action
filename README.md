@@ -48,6 +48,7 @@ fail the check if any assertion regresses.
 | `fail-on-error`     | `true`        | If `true`, the step exits non-zero when any cell fails an assertion. Set to `false` for advisory runs.                                                                   |
 | `no-cache`          | `false`       | Disable kanros' response cache for this run (equivalent to `kanros run --no-cache`).                                                                                     |
 | `max-cost`          | `''`          | USD budget cap, passed to `kanros run --max-cost` (overrides `runner.max_cost_usd`). Once spend reaches the cap, kanros stops sending requests and the run fails. Empty string disables the cap. |
+| `allow-exec`        | `'false'`     | Allow local code outside the sandbox (Node.js / Python graders, `file://` grader modules, subprocess providers), like `kanros run --allow-exec`. That code runs with the job's permissions and secrets: keep it `false` on workflows that run configs from forked pull requests. The action image has no Node.js or Python. |
 | `openai-api-key`    | _(empty)_     | OpenAI API key. Falls back to the `OPENAI_API_KEY` env var. **Never inline a key here** — read from a repo secret (see below).                                           |
 | `anthropic-api-key` | _(empty)_     | Anthropic API key. Falls back to the `ANTHROPIC_API_KEY` env var.                                                                                                        |
 
